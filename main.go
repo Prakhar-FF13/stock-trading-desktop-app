@@ -37,6 +37,7 @@ func main() {
 		rl.ClearBackground(rl.Black)
 		DrawCandleSticks(mockData)
 		DrawYAxis()
+		DrawXAxis()
 		rl.EndDrawing()
 	}
 }
