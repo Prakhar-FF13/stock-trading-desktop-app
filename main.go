@@ -6,15 +6,23 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
+// related to window
 var winWidth int32
 var winHeight int32
 var winMargin int32 = 50
 
+// related to candle stick chart being drawn
+var candlesMinLow float64
+var candlesMaxHigh float64
+
+// ohlc data (mock or from somewhere)
 type OHLC struct {
-	Open, High, Low, Close float32
+	Open, High, Low, Close float64
 	Timestamp              time.Time
 }
 
+// CandleData represents the position and dimensions of a candle stick for rendering
+// For each OHLC data this is created.
 type CandleData struct {
 	X      int32
 	Y      int32
@@ -34,7 +42,7 @@ func init() {
 	}
 }
 
-func GetMinimumAndMaximumInOHLC(ohlcs []OHLC) (minLow, maxHigh float32) {
+func GetMinimumAndMaximumInOHLC(ohlcs []OHLC) (minLow, maxHigh float64) {
 	if len(ohlcs) == 0 {
 		return 0, 0
 	}
@@ -54,7 +62,7 @@ func GetMinimumAndMaximumInOHLC(ohlcs []OHLC) (minLow, maxHigh float32) {
 
 // MapRange maps a value from one range [srcMin, srcMax] to another [dstMin, dstMax].
 // If invert is true, the result is flipped within the destination range.
-func MapRange(value, srcMin, srcMax, dstMin, dstMax float32, invert bool) float32 {
+func MapRange(value, srcMin, srcMax, dstMin, dstMax float64, invert bool) float64 {
 	if srcMax == srcMin {
 		// avoid division by zero: map everything to middle of destination range
 		return (dstMin + dstMax) / 2.0
@@ -71,11 +79,48 @@ func MapRange(value, srcMin, srcMax, dstMin, dstMax float32, invert bool) float3
 	return dstMin + t*(dstMax-dstMin)
 }
 
+func ConvertOHLCToWindowCoordinates(ohlc OHLC, minLow, maxHigh float64) (int32, int32, int32, int32) {
+	candleLow := int32(MapRange(
+		ohlc.Low,
+		minLow,
+		maxHigh, // source range
+		0,
+		float64(winHeight-2*winMargin), // destination range
+		false,                          // invert so high prices are drawn near top
+	))
+	candleOpen := int32(MapRange(
+		ohlc.Open,
+		minLow,
+		maxHigh, // source range
+		0,
+		float64(winHeight-2*winMargin), // destination range
+		false,                          // invert so high prices are drawn near top
+	))
+	candleHigh := int32(MapRange(
+		ohlc.High,
+		minLow,
+		maxHigh, // source range
+		0,
+		float64(winHeight-2*winMargin), // destination range
+		false,                          // invert so high prices are drawn near top
+	))
+	candleClose := int32(MapRange(
+		ohlc.Close,
+		minLow,
+		maxHigh, // source range
+		0,
+		float64(winHeight-2*winMargin), // destination range
+		false,                          // invert so high prices are drawn near top
+	))
+
+	return candleLow, candleOpen, candleHigh, candleClose
+}
+
 // converts the ohlc open prices into positions for rendering
 func TransformDataIntoPositions(ohlcs []OHLC) []CandleData {
 	numCandles := int32(len(ohlcs))
 
-	minLow, maxHigh := GetMinimumAndMaximumInOHLC(ohlcs)
+	candlesMinLow, candlesMaxHigh = GetMinimumAndMaximumInOHLC(ohlcs)
 
 	distanceBetweenCandles := int32(10)
 	chartWidth := winWidth - int32(2*winMargin)
@@ -83,38 +128,7 @@ func TransformDataIntoPositions(ohlcs []OHLC) []CandleData {
 
 	positions := make([]CandleData, len(ohlcs))
 	for i, ohlc := range ohlcs {
-		candleLow := int32(MapRange(
-			ohlc.Low,
-			float32(minLow),
-			float32(maxHigh), // source range
-			0,
-			float32(winHeight-2*winMargin), // destination range
-			false,                          // invert so high prices are drawn near top
-		))
-		// candleOpen := int32(MapRange(
-		// 	ohlc.Open,
-		// 	float32(minLow),
-		// 	float32(maxHigh), // source range
-		// 	0,
-		// 	float32(winHeight-2*winMargin), // destination range
-		// 	false,                          // invert so high prices are drawn near top
-		// ))
-		candleHigh := int32(MapRange(
-			ohlc.High,
-			float32(minLow),
-			float32(maxHigh), // source range
-			0,
-			float32(winHeight-2*winMargin), // destination range
-			false,                          // invert so high prices are drawn near top
-		))
-		// candleClose := int32(MapRange(
-		// 	ohlc.Close,
-		// 	float32(minLow),
-		// 	float32(maxHigh), // source range
-		// 	0,
-		// 	float32(winHeight-2*winMargin), // destination range
-		// 	false,                          // invert so high prices are drawn near top
-		// ))
+		candleLow, _, candleHigh, _ := ConvertOHLCToWindowCoordinates(ohlc, candlesMinLow, candlesMaxHigh)
 
 		positions[i] = CandleData{
 			X:      (int32(i) * (widthOfEachCandle + distanceBetweenCandles)) + winMargin,
