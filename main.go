@@ -1,6 +1,7 @@
 package main
 
 import (
+	"math/rand"
 	"time"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
@@ -32,6 +33,22 @@ func main() {
 	rl.SetConfigFlags(rl.FlagWindowResizable)
 	rl.InitWindow(winWidth, winHeight, "Trading Chart")
 	defer rl.CloseWindow()
+
+	go func() {
+		for {
+			min, max := -20, 20
+			num := float64(rand.Intn(max-min+1) + min)
+			// use rand to generate random OHLC data
+			mockData = append(mockData, OHLC{
+				Open:      mockData[len(mockData)-1].Close,
+				High:      mockData[len(mockData)-1].Close + num,
+				Low:       mockData[len(mockData)-1].Close - num,
+				Close:     mockData[len(mockData)-1].Close + num/2,
+				Timestamp: time.Now(),
+			})
+			time.Sleep(1 * time.Second)
+		}
+	}()
 
 	for !rl.WindowShouldClose() {
 		winHeight = int32(rl.GetScreenHeight())

@@ -79,11 +79,21 @@ func ConvertOHLCToWindowCoordinates(ohlc OHLC, minLow, maxHigh float64) (int32, 
 func TransformDataIntoPositions(ohlcs []OHLC) []CandleData {
 	numCandles := int32(len(ohlcs))
 
-	ohlcMinLow, ohlcMaxHigh = GetMinimumAndMaximumInOHLC(ohlcs)
-
 	distanceBetweenCandles := int32(10)
 	chartWidth := winWidth - int32(2*winMargin)
-	widthOfEachCandle := (chartWidth - int32((numCandles-1)*distanceBetweenCandles)) / int32(numCandles)
+
+	widthOfEachCandle := max(5, (chartWidth-int32((numCandles-1)*distanceBetweenCandles))/int32(numCandles))
+
+	visibleCount := chartWidth / (widthOfEachCandle + distanceBetweenCandles)
+
+	if len(ohlcs) > int(visibleCount) {
+		// if more candles than can be shown, show only the last ones that fit
+		ohlcs = ohlcs[len(ohlcs)-int(visibleCount):]
+		numCandles = int32(len(ohlcs))
+		widthOfEachCandle = max(1, (chartWidth-int32((numCandles-1)*distanceBetweenCandles))/int32(numCandles))
+	}
+
+	ohlcMinLow, ohlcMaxHigh = GetMinimumAndMaximumInOHLC(ohlcs)
 
 	positions := make([]CandleData, len(ohlcs))
 	for i, ohlc := range ohlcs {
