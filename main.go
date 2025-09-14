@@ -29,6 +29,7 @@ func init() {
 }
 
 func main() {
+	rl.SetConfigFlags(rl.FlagWindowResizable)
 	rl.InitWindow(winWidth, winHeight, "Trading Chart")
 	defer rl.CloseWindow()
 
