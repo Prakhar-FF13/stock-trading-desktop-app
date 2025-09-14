@@ -34,6 +34,8 @@ func main() {
 	defer rl.CloseWindow()
 
 	for !rl.WindowShouldClose() {
+		winHeight = int32(rl.GetScreenHeight())
+		winWidth = int32(rl.GetScreenWidth())
 		rl.BeginDrawing()
 		rl.ClearBackground(rl.Black)
 		DrawCandleSticks(mockData)
