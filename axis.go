@@ -25,8 +25,6 @@ func GenerateAxisPoints(low, high, numPoints float64) []float64 {
 		point := low + step*float64(i)
 		points = append(points, point)
 	}
-
-	points = append(points, high) // Ensure max value is included
 	return points
 }
 
@@ -53,8 +51,8 @@ func DrawYAxis() {
 
 func DrawXAxis() {
 	xAxisPoints := GenerateAxisPoints(
-		float64(mockData[0].Timestamp.UnixMicro()),
-		float64(mockData[len(mockData)-1].Timestamp.UnixMicro()),
+		float64(minVisibleTimestamp.UnixMicro()),
+		float64(maxVisibleTimestamp.UnixMicro()),
 		numPointsOnXAxis,
 	)
 	rl.DrawLine(winMargin, winHeight-winMargin/2, winWidth-winMargin, winHeight-winMargin/2, rl.White)
@@ -63,11 +61,11 @@ func DrawXAxis() {
 		// draw the point
 		x := int32(MapRange(
 			point,
-			float64(mockData[0].Timestamp.UnixMicro()),
-			float64(mockData[len(mockData)-1].Timestamp.UnixMicro()),
+			float64(minVisibleTimestamp.UnixMicro()),
+			float64(maxVisibleTimestamp.UnixMicro()),
 			float64(winMargin),
 			float64(winWidth-winMargin),
-			true,
+			false, // as x-axis is left to right, no invert
 		))
 		rl.DrawLine(x, winHeight-winMargin/2-5, x, winHeight-winMargin/2+5, rl.White)
 		label := fmt.Sprintf("%v", time.UnixMicro(int64(point)).Format("2006-01-02 15:04:05.000000"))

@@ -2,13 +2,19 @@ package main
 
 import (
 	"math"
+	"time"
 
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-// related to candle stick chart being drawn
+// related to candle stick chart overall. This is for all OHLC data
+// not just currently on screen
 var ohlcMinLow float64
 var ohlcMaxHigh float64
+
+// current visible candle sticks on screen
+var minVisibleTimestamp time.Time
+var maxVisibleTimestamp time.Time
 
 // CandleData represents the position and dimensions of a candle stick for rendering
 // For each OHLC data this is created.
@@ -45,7 +51,7 @@ func ConvertOHLCToWindowCoordinates(ohlc OHLC, minLow, maxHigh float64) (int32, 
 		maxHigh, // source range
 		0,
 		float64(winHeight-2*winMargin), // destination range
-		true,                           // invert so high prices are drawn near top
+		true,                           // invert so high prices are drawn near top (y axis is top - down for this library)
 	))
 	candleOpen := int32(MapRange(
 		ohlc.Open,
@@ -79,6 +85,8 @@ func ConvertOHLCToWindowCoordinates(ohlc OHLC, minLow, maxHigh float64) (int32, 
 func TransformDataIntoPositions(ohlcs []OHLC) []CandleData {
 	numCandles := int32(len(ohlcs))
 
+	ohlcMinLow, ohlcMaxHigh = GetMinimumAndMaximumInOHLC(ohlcs)
+
 	distanceBetweenCandles := int32(10)
 	chartWidth := winWidth - int32(2*winMargin)
 
@@ -93,7 +101,8 @@ func TransformDataIntoPositions(ohlcs []OHLC) []CandleData {
 		widthOfEachCandle = max(1, (chartWidth-int32((numCandles-1)*distanceBetweenCandles))/int32(numCandles))
 	}
 
-	ohlcMinLow, ohlcMaxHigh = GetMinimumAndMaximumInOHLC(ohlcs)
+	minVisibleTimestamp = ohlcs[max(0, len(ohlcs)-int(visibleCount))].Timestamp
+	maxVisibleTimestamp = ohlcs[len(ohlcs)-1].Timestamp
 
 	positions := make([]CandleData, len(ohlcs))
 	for i, ohlc := range ohlcs {
