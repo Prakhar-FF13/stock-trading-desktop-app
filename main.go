@@ -46,6 +46,8 @@ func main() {
 				Close:     mockData[len(mockData)-1].Close + num/2,
 				Timestamp: time.Now(),
 			})
+			// set the target to smooth scroll to this new scroll.
+			UpdateTargetScroll(float32(distanceBetweenCandles)+float32(widthOfEachCandle), int32(len(mockData)))
 			time.Sleep(1 * time.Second)
 		}
 	}()
@@ -53,6 +55,8 @@ func main() {
 	for !rl.WindowShouldClose() {
 		winHeight = int32(rl.GetScreenHeight())
 		winWidth = int32(rl.GetScreenWidth())
+		dt := rl.GetFrameTime() // 1️⃣ calculate delta time
+		UpdateScroll(dt)
 		rl.BeginDrawing()
 		rl.ClearBackground(rl.Black)
 		DrawCandleSticks(mockData)

@@ -15,6 +15,12 @@ var ohlcMaxHigh float64
 // current visible candle sticks on screen
 var minVisibleTimestamp time.Time
 var maxVisibleTimestamp time.Time
+var chartScrollOffset float32
+var targetScrollOffset float32
+
+// constants related to candles
+var distanceBetweenCandles = int32(10)
+var widthOfEachCandle = int32(5)
 
 // CandleData represents the position and dimensions of a candle stick for rendering
 // For each OHLC data this is created.
@@ -83,26 +89,7 @@ func ConvertOHLCToWindowCoordinates(ohlc OHLC, minLow, maxHigh float64) (int32, 
 
 // converts the ohlc open prices into positions for rendering
 func TransformDataIntoPositions(ohlcs []OHLC) []CandleData {
-	numCandles := int32(len(ohlcs))
-
 	ohlcMinLow, ohlcMaxHigh = GetMinimumAndMaximumInOHLC(ohlcs)
-
-	distanceBetweenCandles := int32(10)
-	chartWidth := winWidth - int32(2*winMargin)
-
-	widthOfEachCandle := max(5, (chartWidth-int32((numCandles-1)*distanceBetweenCandles))/int32(numCandles))
-
-	visibleCount := chartWidth / (widthOfEachCandle + distanceBetweenCandles)
-
-	if len(ohlcs) > int(visibleCount) {
-		// if more candles than can be shown, show only the last ones that fit
-		ohlcs = ohlcs[len(ohlcs)-int(visibleCount):]
-		numCandles = int32(len(ohlcs))
-		widthOfEachCandle = max(1, (chartWidth-int32((numCandles-1)*distanceBetweenCandles))/int32(numCandles))
-	}
-
-	minVisibleTimestamp = ohlcs[max(0, len(ohlcs)-int(visibleCount))].Timestamp
-	maxVisibleTimestamp = ohlcs[len(ohlcs)-1].Timestamp
 
 	positions := make([]CandleData, len(ohlcs))
 	for i, ohlc := range ohlcs {
@@ -111,7 +98,7 @@ func TransformDataIntoPositions(ohlcs []OHLC) []CandleData {
 		height := math.Abs(float64(candleHigh) - float64(candleLow))
 
 		positions[i] = CandleData{
-			X:      (int32(i) * (widthOfEachCandle + distanceBetweenCandles)) + winMargin,
+			X:      int32(i),
 			Y:      int32(yTop),
 			Height: int32(height),
 			Width:  widthOfEachCandle,
@@ -131,7 +118,41 @@ func DrawCandleSticks(ohlcs []OHLC) {
 	}
 
 	candleSticks := TransformDataIntoPositions(ohlcs)
-	for _, candle := range candleSticks {
+
+	step := float32(distanceBetweenCandles + widthOfEachCandle)
+	firstVisibleCandle := int32(chartScrollOffset / step)
+	lastVisibleCandle := int32(math.Min(
+		float64(numCandles-1),
+		float64((chartScrollOffset+float32(winWidth-2*winMargin))/step),
+	))
+
+	for i := firstVisibleCandle; i <= lastVisibleCandle; i++ {
+		candle := candleSticks[i]
+		candleXPos := int32(float32(i)*step - chartScrollOffset + float32(winMargin))
+		candle.X = candleXPos
 		rl.DrawRectangle(candle.X, candle.Y, candle.Width, candle.Height, candle.Color)
+	}
+}
+
+// move chartScrollOffset towards targetScrollOffset on each frame
+func UpdateScroll(dt float32) {
+	speed := float32(12)                           // higher = faster catch-up
+	t := 1 - float32(math.Exp(float64(-speed*dt))) // frame-rate independent smoothing
+	chartScrollOffset += (targetScrollOffset - chartScrollOffset) * t
+}
+
+func UpdateTargetScroll(relativeMovement float32, numCandles int32) {
+	step := float32(distanceBetweenCandles + widthOfEachCandle)
+	maxScroll := float32(numCandles)*step - float32(winWidth-2*winMargin)
+	if maxScroll < 0 {
+		maxScroll = 0 // no scrolling needed if all candles fit
+	}
+
+	targetScrollOffset += relativeMovement
+	if targetScrollOffset < 0 {
+		targetScrollOffset = 0
+	}
+	if targetScrollOffset > maxScroll {
+		targetScrollOffset = maxScroll
 	}
 }
