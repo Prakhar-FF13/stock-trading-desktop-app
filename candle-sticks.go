@@ -17,10 +17,11 @@ var minVisibleTimestamp time.Time
 var maxVisibleTimestamp time.Time
 var chartScrollOffset float32
 var targetScrollOffset float32
+var followNewCandles bool = true
 
 // constants related to candles
 var distanceBetweenCandles = int32(10)
-var widthOfEachCandle = int32(5)
+var widthOfEachCandle = int32(30)
 
 // CandleData represents the position and dimensions of a candle stick for rendering
 // For each OHLC data this is created.
@@ -126,6 +127,9 @@ func DrawCandleSticks(ohlcs []OHLC) {
 		float64((chartScrollOffset+float32(winWidth-2*winMargin))/step),
 	))
 
+	minVisibleTimestamp = ohlcs[firstVisibleCandle].Timestamp
+	maxVisibleTimestamp = ohlcs[lastVisibleCandle].Timestamp
+
 	for i := firstVisibleCandle; i <= lastVisibleCandle; i++ {
 		candle := candleSticks[i]
 		candleXPos := int32(float32(i)*step - chartScrollOffset + float32(winMargin))
@@ -155,4 +159,18 @@ func UpdateTargetScroll(relativeMovement float32, numCandles int32) {
 	if targetScrollOffset > maxScroll {
 		targetScrollOffset = maxScroll
 	}
+}
+
+func AtEndOfChart(totalCandles int, step float32, chartWidth int32) bool {
+	// Total chart width in pixels
+	totalWidth := float32(totalCandles) * step
+
+	// How far we can scroll before hitting the right edge
+	maxScroll := totalWidth - float32(chartWidth-2*winMargin)
+	if maxScroll < 0 {
+		maxScroll = 0
+	}
+
+	// Consider "at end" if we are within a small epsilon (5px)
+	return chartScrollOffset >= maxScroll-5
 }
