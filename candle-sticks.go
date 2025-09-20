@@ -120,7 +120,14 @@ func DrawCandleSticks(ohlcs []OHLC) {
 	}
 	rl.EndScissorMode()
 	if hoveredIndex != -1 {
-		DrawToolTipAndCrossHair(ohlcs[hoveredIndex], candleWidth, candleSticks[hoveredIndex], mx, my)
+		DrawToolTipAndCrossHair(
+			ohlcs[hoveredIndex],
+			candleWidth,
+			candleSticks[hoveredIndex],
+			mx,
+			my,
+			maxVisibleTimestamp.Sub(minVisibleTimestamp),
+		)
 	}
 }
 
@@ -130,10 +137,11 @@ func DrawToolTipAndCrossHair(
 	candleStick CandleData,
 	mx int32,
 	my int32,
+	totalVisibleTimestamp time.Duration,
 ) {
 	candle := candleStick
-	labelWidth := int32(70)
-	labelHeight := int32(50)
+	labelWidth := int32(100)
+	labelHeight := int32(60)
 	labelXPos := candle.X + candleWidth + 5
 	labelYPos := candle.Y - labelHeight/2
 	if labelYPos < 0 {
@@ -143,10 +151,12 @@ func DrawToolTipAndCrossHair(
 	}
 
 	rl.DrawRectangle(labelXPos, labelYPos, labelWidth, labelHeight, rl.Black)
-	rl.DrawText(fmt.Sprintf("O: %.2f", ohlc.Open), labelXPos+2, labelYPos+2, 10, rl.White)
-	rl.DrawText(fmt.Sprintf("H: %.2f", ohlc.High), labelXPos+2, labelYPos+12, 10, rl.White)
-	rl.DrawText(fmt.Sprintf("L: %.2f", ohlc.Low), labelXPos+2, labelYPos+22, 10, rl.White)
-	rl.DrawText(fmt.Sprintf("C: %.2f", ohlc.Close), labelXPos+2, labelYPos+32, 10, rl.White)
+	rl.DrawText(fmt.Sprintf("Open: %.2f", ohlc.Open), labelXPos+2, labelYPos+2, 10, rl.White)
+	rl.DrawText(fmt.Sprintf("High: %.2f", ohlc.High), labelXPos+2, labelYPos+12, 10, rl.White)
+	rl.DrawText(fmt.Sprintf("Low: %.2f", ohlc.Low), labelXPos+2, labelYPos+22, 10, rl.White)
+	rl.DrawText(fmt.Sprintf("Close: %.2f", ohlc.Close), labelXPos+2, labelYPos+32, 10, rl.White)
+	rl.DrawText(fmt.Sprintf("Time: %s", formatTimeForXAxis(ohlc.Timestamp, totalVisibleTimestamp)),
+		labelXPos+2, labelYPos+42, 10, rl.White)
 
 	if mx < winMargin {
 		mx = winMargin
