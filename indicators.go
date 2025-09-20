@@ -15,6 +15,15 @@ var (
 	bbLower   []float64
 	bbPeriod  = 5   // number of candles
 	bbK       = 2.0 // number of standard deviations
+
+	showSMA       = true
+	showEMA       = true
+	showBollinger = true
+
+	smaColorActive = rl.Gray      // SMA line color
+	emaColorActive = rl.Purple    // EMA line color
+	bbColorActive  = rl.Blue      // Bollinger bands color
+	buttonInactive = rl.LightGray // when indicator is hidden
 )
 
 func updateSMA() {
@@ -109,7 +118,7 @@ func DrawSMA(sma []float64, firstVisibleCandle, lastVisibleCandle int32) {
 
 		// Only draw visible segments
 		if x >= float32(winMargin) && x <= float32(winWidth-winMargin) {
-			rl.DrawLineEx(rl.Vector2{X: prevX, Y: prevY}, rl.Vector2{X: x, Y: y}, 2, rl.Gray)
+			rl.DrawLineEx(rl.Vector2{X: prevX, Y: prevY}, rl.Vector2{X: x, Y: y}, 2, smaColorActive)
 		}
 
 		prevX, prevY = x, y
@@ -143,7 +152,7 @@ func DrawEMA(ema []float64, firstVisibleCandle, lastVisibleCandle int32) {
 
 		// Only draw visible segments
 		if x >= float32(winMargin) && x <= float32(winWidth-winMargin) {
-			rl.DrawLineEx(rl.Vector2{X: prevX, Y: prevY}, rl.Vector2{X: x, Y: y}, 2, rl.Purple)
+			rl.DrawLineEx(rl.Vector2{X: prevX, Y: prevY}, rl.Vector2{X: x, Y: y}, 2, emaColorActive)
 		}
 
 		prevX, prevY = x, y
@@ -182,8 +191,8 @@ func DrawBB(firstVisibleCandle, lastVisibleCandle int32) {
 		}
 
 		if firstPointDrawn {
-			rl.DrawLineEx(rl.Vector2{X: prevUpperX, Y: prevUpperY}, rl.Vector2{X: x, Y: upperY}, 2, rl.Blue)
-			rl.DrawLineEx(rl.Vector2{X: prevLowerX, Y: prevLowerY}, rl.Vector2{X: x, Y: lowerY}, 2, rl.Blue)
+			rl.DrawLineEx(rl.Vector2{X: prevUpperX, Y: prevUpperY}, rl.Vector2{X: x, Y: upperY}, 2, bbColorActive)
+			rl.DrawLineEx(rl.Vector2{X: prevLowerX, Y: prevLowerY}, rl.Vector2{X: x, Y: lowerY}, 2, bbColorActive)
 		} else {
 			firstPointDrawn = true
 		}
@@ -193,22 +202,84 @@ func DrawBB(firstVisibleCandle, lastVisibleCandle int32) {
 	}
 }
 
-func DrawIndicatorsLegend() {
-	legendX := winWidth - winMargin + 20 // outside main chart area
-	legendY := winMargin
+func DrawIndicatorLegend() {
+	x := int32(50)
+	y := int32(10)
+	buttonWidth := int32(100)
+	buttonHeight := int32(25)
+	padding := int32(10)
 
-	rectSize := int32(10)
-	spacing := int32(20)
+	// SMA Button
+	color := buttonInactive
+	if showSMA {
+		color = smaColorActive
+	}
+	rl.DrawRectangle(x, y, buttonWidth, buttonHeight, color)
+	rl.DrawText("SMA", x+10, y+5, 12, rl.White)
 
-	// SMA
-	rl.DrawRectangle(legendX, legendY, rectSize, rectSize, rl.Gray)
-	rl.DrawText("SMA", legendX+rectSize+5, legendY, 12, rl.Black)
+	// EMA Button
+	y += buttonHeight + padding
+	color = buttonInactive
+	if showEMA {
+		color = emaColorActive
+	}
+	rl.DrawRectangle(x, y, buttonWidth, buttonHeight, color)
+	rl.DrawText("EMA", x+10, y+5, 12, rl.White)
 
-	// EMA
-	rl.DrawRectangle(legendX, legendY+spacing, rectSize, rectSize, rl.Purple)
-	rl.DrawText("EMA", legendX+rectSize+5, legendY+spacing, 12, rl.Black)
+	// Bollinger Button
+	y += buttonHeight + padding
+	color = buttonInactive
+	if showBollinger {
+		color = bbColorActive
+	}
+	rl.DrawRectangle(x, y, buttonWidth, buttonHeight, color)
+	rl.DrawText("Bollinger", x+10, y+5, 12, rl.White)
+}
 
-	// Bollinger bands
-	rl.DrawRectangle(legendX, legendY+2*spacing, rectSize, rectSize, rl.Blue)
-	rl.DrawText("Bollinger Bands", legendX+rectSize+5, legendY+2*spacing, 12, rl.Black)
+func HandleIndicatorLegendClicks() {
+	mouseX := rl.GetMouseX()
+	mouseY := rl.GetMouseY()
+	mousePressed := rl.IsMouseButtonPressed(rl.MouseLeftButton)
+
+	if !mousePressed {
+		return
+	}
+
+	x := int32(50)
+	y := int32(10)
+	buttonWidth := int32(100)
+	buttonHeight := int32(25)
+	padding := int32(10)
+
+	// SMA Button
+	if mouseX >= x && mouseX <= x+buttonWidth && mouseY >= y && mouseY <= y+buttonHeight {
+		showSMA = !showSMA
+		return
+	}
+
+	// EMA Button
+	y += buttonHeight + padding
+	if mouseX >= x && mouseX <= x+buttonWidth && mouseY >= y && mouseY <= y+buttonHeight {
+		showEMA = !showEMA
+		return
+	}
+
+	// Bollinger Button
+	y += buttonHeight + padding
+	if mouseX >= x && mouseX <= x+buttonWidth && mouseY >= y && mouseY <= y+buttonHeight {
+		showBollinger = !showBollinger
+		return
+	}
+}
+
+func DrawIndicators(firstVisibleCandle, lastVisibleCandle int32) {
+	if showSMA {
+		DrawSMA(smaValues, firstVisibleCandle, lastVisibleCandle)
+	}
+	if showEMA {
+		DrawEMA(emaValues, firstVisibleCandle, lastVisibleCandle)
+	}
+	if showBollinger {
+		DrawBB(firstVisibleCandle, lastVisibleCandle)
+	}
 }

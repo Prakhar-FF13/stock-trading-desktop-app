@@ -124,6 +124,7 @@ func main() {
 
 	for !rl.WindowShouldClose() {
 		UpdateScrollAndZoom()
+		HandleIndicatorLegendClicks()
 		rl.BeginDrawing()
 		rl.ClearBackground(rl.White)
 		DrawHorizontalGridLines()

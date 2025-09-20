@@ -119,13 +119,11 @@ func DrawCandleSticks(ohlcs []OHLC) {
 		}
 	}
 
-	DrawSMA(smaValues, firstVisibleCandle, lastVisibleCandle)
-	DrawEMA(emaValues, firstVisibleCandle, lastVisibleCandle)
-	DrawBB(firstVisibleCandle, lastVisibleCandle)
+	DrawIndicators(firstVisibleCandle, lastVisibleCandle)
 
 	rl.EndScissorMode()
 
-	DrawIndicatorsLegend()
+	DrawIndicatorLegend()
 
 	if hoveredIndex != -1 {
 		DrawToolTipAndCrossHair(
