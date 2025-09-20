@@ -11,6 +11,7 @@ import (
 var winWidth int32 = 800
 var winHeight int32 = 600
 var winMargin int32 = 200
+var followNewCandles = true
 
 // ohlc data (mock or from somewhere)
 type OHLC struct {
@@ -29,37 +30,38 @@ func init() {
 	}
 }
 
-func main() {
-	rl.SetConfigFlags(rl.FlagWindowResizable)
-	rl.InitWindow(winWidth, winHeight, "Trading Chart")
-	defer rl.CloseWindow()
-
-	// Calculate initial scroll offset so we start at the rightmost position
-	step := float32(distanceBetweenCandles) + float32(widthOfEachCandle)
-	totalWidth := float32(len(mockData)) * step
-	maxScroll := totalWidth - float32(winWidth-2*winMargin)
-	if maxScroll < 0 {
-		maxScroll = 0
-	}
-	chartScrollOffset = maxScroll
-	targetScrollOffset = maxScroll
-	followNewCandles = true
-
+func generateMockData() {
 	go func() {
+		rng := rand.New(rand.NewSource(time.Now().UnixNano()))
+
 		for {
-			min, max := -20, 20
-			num := float64(rand.Intn(max-min+1) + min)
-			// ✅ Check BEFORE adding a new candle whether we are at end
-			wasAtEnd := AtEndOfChart(len(mockData), step, winWidth)
-			// use rand to generate random OHLC data
+			lastClose := mockData[len(mockData)-1].Close
+
+			// Random price movement range
+			change := rng.Float64()*10 - 5 // random between -5 and +5
+			open := lastClose + change
+
+			// Pick high and low with small random wicks
+			high := open + rng.Float64()*10
+			low := open - rng.Float64()*10
+			if low > high {
+				low, high = high, low // swap to ensure low < high
+			}
+
+			// Close somewhere between low and high
+			close := low + rng.Float64()*(high-low)
+
+			step := GetStep()
+			wasAtEnd := AtEndOfChart(len(mockData), winWidth)
+
 			mockData = append(mockData, OHLC{
-				Open:      mockData[len(mockData)-1].Close,
-				High:      mockData[len(mockData)-1].Close + num,
-				Low:       mockData[len(mockData)-1].Close - num,
-				Close:     mockData[len(mockData)-1].Close + num/2,
+				Open:      open,
+				High:      high,
+				Low:       low,
+				Close:     close,
 				Timestamp: time.Now(),
 			})
-			// ✅ Auto-scroll only if we were already at the end
+
 			if wasAtEnd {
 				followNewCandles = true
 				UpdateTargetScroll(step, int32(len(mockData)))
@@ -67,31 +69,47 @@ func main() {
 			time.Sleep(1 * time.Second)
 		}
 	}()
+}
 
-	for !rl.WindowShouldClose() {
-		winHeight = int32(rl.GetScreenHeight())
-		winWidth = int32(rl.GetScreenWidth())
-		dt := rl.GetFrameTime()         // 1️⃣ calculate delta time
-		wheel := rl.GetMouseWheelMove() // returns float32, may be fractional
-		if wheel != 0 {
-			// Multiply by a scroll sensitivity constant
-			scrollDelta := -wheel * 50 // tune 50 → higher = faster scroll
+func UpdateScrollAndZoom() {
+	winHeight = int32(rl.GetScreenHeight())
+	winWidth = int32(rl.GetScreenWidth())
+	dt := rl.GetFrameTime()
+
+	wheel := rl.GetMouseWheelMove()
+	mouseX := rl.GetMouseX()
+	if wheel != 0 {
+		if rl.IsKeyDown(rl.KeyLeftControl) || rl.IsKeyDown(rl.KeyRightControl) {
+			ZoomAt(mouseX, wheel, int32(len(mockData)))
+		} else {
+			scrollDelta := -wheel * 50
 			UpdateTargetScroll(scrollDelta, int32(len(mockData)))
 			if scrollDelta > 0 {
 				followNewCandles = false
 			}
-
-			// If user scrolls right and reaches the end, enable follow again
-			if AtEndOfChart(len(mockData), float32(distanceBetweenCandles)+float32(widthOfEachCandle), winWidth) {
+			if AtEndOfChart(len(mockData), winWidth) {
 				followNewCandles = true
 			}
 		}
-		UpdateScroll(dt)
+	}
+
+	UpdateScroll(dt)
+}
+
+func main() {
+	rl.SetConfigFlags(rl.FlagWindowResizable)
+	rl.InitWindow(winWidth, winHeight, "Trading Chart with Zoom & Smooth Scroll")
+	defer rl.CloseWindow()
+
+	generateMockData()
+
+	for !rl.WindowShouldClose() {
+		UpdateScrollAndZoom()
 		rl.BeginDrawing()
-		rl.ClearBackground(rl.Black)
+		rl.ClearBackground(rl.White)
 		DrawCandleSticks(mockData)
-		DrawYAxis()
 		DrawXAxis()
+		DrawYAxis()
 		rl.EndDrawing()
 	}
 }

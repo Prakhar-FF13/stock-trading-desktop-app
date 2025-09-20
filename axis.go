@@ -7,68 +7,104 @@ import (
 	rl "github.com/gen2brain/raylib-go/raylib"
 )
 
-var numPointsOnYAxis float64 = 3.0
-var numPointsOnXAxis float64 = 3.0
+var numPointsOnXAxis float64 = 4
+var numPointsOnYAxis float64 = 4
 
 func GenerateAxisPoints(low, high, numPoints float64) []float64 {
 	var points []float64
 	if low == high {
-		// If all OHLC values are the same, just return that single value
 		points = append(points, low)
 		return points
 	}
 
 	rangeSpan := high - low
-	step := rangeSpan / numPoints
+	if numPoints <= 1 {
+		points = append(points, low, high)
+		return points
+	}
 
-	for i := 0; i <= int(numPoints); i++ {
-		point := low + step*float64(i)
-		points = append(points, point)
+	step := rangeSpan / (numPoints - 1)
+	for i := 0; i < int(numPoints); i++ {
+		points = append(points, low+step*float64(i))
 	}
 	return points
 }
 
+func formatPriceForYAxis(value float64, rangeSpan float64) string {
+	switch {
+	case rangeSpan < 1:
+		return fmt.Sprintf("%.4f", value)
+	case rangeSpan < 100:
+		return fmt.Sprintf("%.2f", value)
+	default:
+		return fmt.Sprintf("%.0f", value)
+	}
+}
+
 func DrawYAxis() {
+	rangeSpan := ohlcMaxHigh - ohlcMinLow
 	yAxisPoints := GenerateAxisPoints(ohlcMinLow, ohlcMaxHigh, numPointsOnYAxis)
-	rl.DrawLine(winMargin/2, winMargin, winMargin/2, winHeight-winMargin, rl.White)
+
+	rl.DrawLine(winMargin/2, winMargin, winMargin/2, winHeight-winMargin, rl.Black)
 
 	for _, point := range yAxisPoints {
 		y := int32(MapRange(
 			point,
 			ohlcMinLow,
-			ohlcMaxHigh, // source range
+			ohlcMaxHigh,
 			0,
-			float64(winHeight-2*winMargin), // destination range
-			true,                           // invert so high prices are drawn near top
+			float64(winHeight-2*winMargin),
+			true,
 		))
-		y += winMargin // offset by margin
+		y += winMargin
 
-		rl.DrawLine(winMargin/2-5, y, winMargin/2+5, y, rl.White)
-		label := fmt.Sprintf("%.2f", point)
-		rl.DrawText(label, winMargin/2-10-int32(len(label)*7), y-7, 10, rl.White)
+		label := formatPriceForYAxis(point, rangeSpan)
+		rl.DrawLine(winMargin/2-5, y, winMargin/2+5, y, rl.Black)
+		rl.DrawText(label, winMargin/2-10-int32(len(label)*7), y-7, 10, rl.Black)
+	}
+}
+
+func formatTimeForXAxis(t time.Time, totalVisibleDuration time.Duration) string {
+	switch {
+	case totalVisibleDuration < time.Minute:
+		// Show seconds and millis when very zoomed in
+		return t.Format("15:04:05.000")
+	case totalVisibleDuration < time.Hour:
+		// Show minute and second
+		return t.Format("15:04:05")
+	case totalVisibleDuration < 24*time.Hour:
+		// Show hour and minute
+		return t.Format("15:04")
+	default:
+		// Show date + hour for larger ranges
+		return t.Format("Jan 02 15:04")
 	}
 }
 
 func DrawXAxis() {
+	totalVisibleDuration := maxVisibleTimestamp.Sub(minVisibleTimestamp)
+
 	xAxisPoints := GenerateAxisPoints(
 		float64(minVisibleTimestamp.UnixMicro()),
 		float64(maxVisibleTimestamp.UnixMicro()),
 		numPointsOnXAxis,
 	)
-	rl.DrawLine(winMargin, winHeight-winMargin/2, winWidth-winMargin, winHeight-winMargin/2, rl.White)
+
+	rl.DrawLine(winMargin, winHeight-winMargin/2, winWidth-winMargin, winHeight-winMargin/2, rl.Black)
 
 	for _, point := range xAxisPoints {
-		// draw the point
 		x := int32(MapRange(
 			point,
 			float64(minVisibleTimestamp.UnixMicro()),
 			float64(maxVisibleTimestamp.UnixMicro()),
 			float64(winMargin),
 			float64(winWidth-winMargin),
-			false, // as x-axis is left to right, no invert
+			false,
 		))
-		rl.DrawLine(x, winHeight-winMargin/2-5, x, winHeight-winMargin/2+5, rl.White)
-		label := fmt.Sprintf("%v", time.UnixMicro(int64(point)).Format("2006-01-02 15:04:05.000000"))
-		rl.DrawText(label, x-10, winHeight-winMargin/2+10, 10, rl.White)
+		t := time.UnixMicro(int64(point))
+		label := formatTimeForXAxis(t, totalVisibleDuration)
+
+		rl.DrawLine(x, winHeight-winMargin/2-5, x, winHeight-winMargin/2+5, rl.Black)
+		rl.DrawText(label, x-int32(len(label)*3), winHeight-winMargin/2+10, 10, rl.Black)
 	}
 }
