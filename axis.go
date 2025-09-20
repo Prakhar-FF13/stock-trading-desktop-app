@@ -108,3 +108,44 @@ func DrawXAxis() {
 		rl.DrawText(label, x-int32(len(label)*3), winHeight-winMargin/2+10, 10, rl.Black)
 	}
 }
+
+func DrawHorizontalGridLines() {
+	yAxisPoints := GenerateAxisPoints(ohlcMinLow, ohlcMaxHigh, numPointsOnYAxis)
+
+	for _, point := range yAxisPoints {
+		y := int32(MapRange(
+			point,
+			ohlcMinLow,
+			ohlcMaxHigh,
+			0,
+			float64(winHeight-2*winMargin),
+			true,
+		))
+		y += winMargin
+
+		// Draw line from left margin (or a bit before) to right chart edge
+		rl.DrawLine(winMargin/2, y, winWidth-winMargin, y, rl.NewColor(100, 100, 100, 80))
+	}
+}
+
+func DrawVerticalGridLines() {
+	xAxisPoints := GenerateAxisPoints(
+		float64(minVisibleTimestamp.UnixMicro()),
+		float64(maxVisibleTimestamp.UnixMicro()),
+		numPointsOnXAxis,
+	)
+
+	for _, point := range xAxisPoints {
+		x := int32(MapRange(
+			point,
+			float64(minVisibleTimestamp.UnixMicro()),
+			float64(maxVisibleTimestamp.UnixMicro()),
+			float64(winMargin),
+			float64(winWidth-winMargin),
+			false,
+		))
+
+		// Draw line from top chart area to bottom (including X-axis)
+		rl.DrawLine(x, winMargin, x, winHeight-winMargin/2, rl.NewColor(100, 100, 100, 80))
+	}
+}

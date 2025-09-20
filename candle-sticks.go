@@ -96,6 +96,10 @@ func DrawCandleSticks(ohlcs []OHLC) {
 		candle := candleSticks[i]
 		candleXPos := int32(float32(i)*step - chartScrollOffset + float32(winMargin))
 		candle.X = candleXPos
+		// Skip candles completely out of chart bounds
+		if candleXPos+candle.Width < winMargin || candleXPos > winWidth-winMargin {
+			continue
+		}
 		rl.DrawRectangle(candle.X, candle.Y, candleWidth, candle.Height, candle.Color)
 	}
 }
