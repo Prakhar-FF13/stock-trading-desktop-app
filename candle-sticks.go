@@ -65,10 +65,10 @@ func TransformDataIntoPositions(ohlcs []OHLC) []CandleData {
 			Y:      int32(yTop),
 			Height: int32(height),
 			Width:  GetCandleWidth(),
-			Color:  rl.Green,
+			Color:  rl.Fade(rl.Green, 0.6),
 		}
 		if ohlc.Close < ohlc.Open {
-			positions[i].Color = rl.Red
+			positions[i].Color = rl.Fade(rl.Red, 0.6)
 		}
 	}
 	return positions
@@ -118,7 +118,12 @@ func DrawCandleSticks(ohlcs []OHLC) {
 			hoveredIndex = i
 		}
 	}
+
+	DrawSMA(smaValues, firstVisibleCandle, lastVisibleCandle)
+	DrawEMA(emaValues, firstVisibleCandle, lastVisibleCandle)
+
 	rl.EndScissorMode()
+
 	if hoveredIndex != -1 {
 		DrawToolTipAndCrossHair(
 			ohlcs[hoveredIndex],
@@ -141,7 +146,7 @@ func DrawToolTipAndCrossHair(
 ) {
 	candle := candleStick
 	labelWidth := int32(100)
-	labelHeight := int32(60)
+	labelHeight := int32(70)
 	labelXPos := candle.X + candleWidth + 5
 	labelYPos := candle.Y - labelHeight/2
 	if labelYPos < 0 {
@@ -156,7 +161,7 @@ func DrawToolTipAndCrossHair(
 	rl.DrawText(fmt.Sprintf("Low: %.2f", ohlc.Low), labelXPos+2, labelYPos+22, 10, rl.White)
 	rl.DrawText(fmt.Sprintf("Close: %.2f", ohlc.Close), labelXPos+2, labelYPos+32, 10, rl.White)
 	rl.DrawText(fmt.Sprintf("Time: %s", formatTimeForXAxis(ohlc.Timestamp, totalVisibleTimestamp)),
-		labelXPos+2, labelYPos+42, 10, rl.White)
+		labelXPos+2, labelYPos+52, 10, rl.White)
 
 	if mx < winMargin {
 		mx = winMargin

@@ -28,6 +28,11 @@ func init() {
 		{Open: 100, High: 120, Low: 80, Close: 110, Timestamp: time.Now().Add(-2 * time.Hour)},
 		{Open: 110, High: 130, Low: 100, Close: 120, Timestamp: time.Now().Add(-1 * time.Hour)},
 	}
+
+	for i := range mockData {
+		updateSMA()
+		updateEMA(mockData[i])
+	}
 }
 
 func generateMockData() {
@@ -54,7 +59,7 @@ func generateMockData() {
 			step := GetStep()
 			wasAtEnd := AtEndOfChart(len(mockData), winWidth)
 
-			mockData = append(mockData, OHLC{
+			AddNewCandle(OHLC{
 				Open:      open,
 				High:      high,
 				Low:       low,
@@ -69,6 +74,12 @@ func generateMockData() {
 			time.Sleep(1 * time.Second)
 		}
 	}()
+}
+
+func AddNewCandle(c OHLC) {
+	mockData = append(mockData, c)
+	updateSMA()
+	updateEMA(c)
 }
 
 func UpdateScrollAndZoom() {

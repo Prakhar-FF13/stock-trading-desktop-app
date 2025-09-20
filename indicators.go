@@ -1,0 +1,119 @@
+package main
+
+import rl "github.com/gen2brain/raylib-go/raylib"
+
+var (
+	smaValues []float64
+	emaValues []float64
+	smaPeriod = 5
+	emaPeriod = 5
+)
+
+func updateSMA() {
+	if len(mockData) < smaPeriod {
+		return
+	}
+	// Rolling sum (efficient way)
+	sum := 0.0
+	for i := len(mockData) - smaPeriod; i < len(mockData); i++ {
+		sum += mockData[i].Close
+	}
+	smaValues = append(smaValues, sum/float64(smaPeriod))
+}
+
+func updateEMA(c OHLC) {
+	if len(mockData) < emaPeriod {
+		return
+	}
+	k := 2.0 / float64(emaPeriod+1)
+	if len(emaValues) == 0 {
+		// Seed EMA with SMA of first emaPeriod closes
+		sum := 0.0
+		for i := len(mockData) - emaPeriod; i < len(mockData); i++ {
+			sum += mockData[i].Close
+		}
+		emaValues = append(emaValues, sum/float64(emaPeriod))
+	} else {
+		prevEMA := emaValues[len(emaValues)-1]
+		emaValues = append(emaValues, (c.Close-prevEMA)*k+prevEMA)
+	}
+}
+
+func MapPriceToY(price float64) int32 {
+	return int32(MapRange(
+		price,
+		ohlcMinLow,
+		ohlcMaxHigh,
+		float64(winMargin),
+		float64(winHeight-winMargin),
+		true, // invert for Y axis (higher price near top)
+	))
+}
+
+func DrawSMA(sma []float64, firstVisibleCandle, lastVisibleCandle int32) {
+	if len(sma) < smaPeriod {
+		return
+	}
+
+	step := GetStep()
+
+	// Calculate visible range in SMA array
+	start := int32(0)
+	if firstVisibleCandle > int32(smaPeriod-1) {
+		start = firstVisibleCandle - int32(smaPeriod-1)
+	}
+	end := int32(len(sma) - 1)
+	if lastVisibleCandle-int32(smaPeriod-1) < end {
+		end = lastVisibleCandle - int32(smaPeriod-1)
+	}
+
+	// Start point
+	prevX := float32(winMargin) + float32(start+int32(smaPeriod-1))*step - chartScrollOffset
+	prevY := float32(MapPriceToY(sma[start]))
+
+	for i := start + 1; i <= end; i++ {
+		x := float32(winMargin) + float32(i+int32(smaPeriod-1))*step - chartScrollOffset
+		y := float32(MapPriceToY(sma[i]))
+
+		// Only draw visible segments
+		if x >= float32(winMargin) && x <= float32(winWidth-winMargin) {
+			rl.DrawLineEx(rl.Vector2{X: prevX, Y: prevY}, rl.Vector2{X: x, Y: y}, 2, rl.Gray)
+		}
+
+		prevX, prevY = x, y
+	}
+}
+
+func DrawEMA(ema []float64, firstVisibleCandle, lastVisibleCandle int32) {
+	if len(ema) < emaPeriod {
+		return
+	}
+
+	step := GetStep()
+
+	// Calculate visible range in EMA array
+	start := int32(0)
+	if firstVisibleCandle > int32(emaPeriod-1) {
+		start = firstVisibleCandle - int32(emaPeriod-1)
+	}
+	end := int32(len(ema) - 1)
+	if lastVisibleCandle-int32(emaPeriod-1) < end {
+		end = lastVisibleCandle - int32(emaPeriod-1)
+	}
+
+	// Start point
+	prevX := float32(winMargin) + float32(start+int32(emaPeriod-1))*step - chartScrollOffset
+	prevY := float32(MapPriceToY(ema[start]))
+
+	for i := start + 1; i <= end; i++ {
+		x := float32(winMargin) + float32(i+int32(emaPeriod-1))*step - chartScrollOffset
+		y := float32(MapPriceToY(ema[i]))
+
+		// Only draw visible segments
+		if x >= float32(winMargin) && x <= float32(winWidth-winMargin) {
+			rl.DrawLineEx(rl.Vector2{X: prevX, Y: prevY}, rl.Vector2{X: x, Y: y}, 2, rl.Purple)
+		}
+
+		prevX, prevY = x, y
+	}
+}
