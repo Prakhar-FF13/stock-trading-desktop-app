@@ -105,9 +105,6 @@ func DrawCandleSticks(ohlcs []OHLC) {
 		candleXPos := int32(float32(i)*step - chartScrollOffset + float32(winMargin))
 		candle.X = candleXPos
 
-		// Y doesn't change, but just to be safe:
-		candle.Y = candle.Y
-
 		if candleXPos+candleWidth < winMargin || candleXPos > winWidth-winMargin {
 			continue
 		}
@@ -121,28 +118,52 @@ func DrawCandleSticks(ohlcs []OHLC) {
 			hoveredIndex = i
 		}
 	}
-
 	rl.EndScissorMode()
-
-	// Draw tooltip **after all candles**
 	if hoveredIndex != -1 {
-		candle := candleSticks[hoveredIndex]
-		labelWidth := int32(70)
-		labelHeight := int32(50)
-		labelXPos := candle.X + candleWidth + 5
-		labelYPos := candle.Y - labelHeight/2
-		if labelYPos < 0 {
-			labelYPos = 0
-		} else if labelYPos+labelHeight > winHeight {
-			labelYPos = winHeight - labelHeight
-		}
-
-		rl.DrawRectangle(labelXPos, labelYPos, labelWidth, labelHeight, rl.Black)
-		rl.DrawText(fmt.Sprintf("O: %.2f", ohlcs[hoveredIndex].Open), labelXPos+2, labelYPos+2, 10, rl.White)
-		rl.DrawText(fmt.Sprintf("H: %.2f", ohlcs[hoveredIndex].High), labelXPos+2, labelYPos+12, 10, rl.White)
-		rl.DrawText(fmt.Sprintf("L: %.2f", ohlcs[hoveredIndex].Low), labelXPos+2, labelYPos+22, 10, rl.White)
-		rl.DrawText(fmt.Sprintf("C: %.2f", ohlcs[hoveredIndex].Close), labelXPos+2, labelYPos+32, 10, rl.White)
+		DrawToolTipAndCrossHair(ohlcs[hoveredIndex], candleWidth, candleSticks[hoveredIndex], mx, my)
 	}
+}
+
+func DrawToolTipAndCrossHair(
+	ohlc OHLC,
+	candleWidth int32,
+	candleStick CandleData,
+	mx int32,
+	my int32,
+) {
+	candle := candleStick
+	labelWidth := int32(70)
+	labelHeight := int32(50)
+	labelXPos := candle.X + candleWidth + 5
+	labelYPos := candle.Y - labelHeight/2
+	if labelYPos < 0 {
+		labelYPos = 0
+	} else if labelYPos+labelHeight > winHeight {
+		labelYPos = winHeight - labelHeight
+	}
+
+	rl.DrawRectangle(labelXPos, labelYPos, labelWidth, labelHeight, rl.Black)
+	rl.DrawText(fmt.Sprintf("O: %.2f", ohlc.Open), labelXPos+2, labelYPos+2, 10, rl.White)
+	rl.DrawText(fmt.Sprintf("H: %.2f", ohlc.High), labelXPos+2, labelYPos+12, 10, rl.White)
+	rl.DrawText(fmt.Sprintf("L: %.2f", ohlc.Low), labelXPos+2, labelYPos+22, 10, rl.White)
+	rl.DrawText(fmt.Sprintf("C: %.2f", ohlc.Close), labelXPos+2, labelYPos+32, 10, rl.White)
+
+	if mx < winMargin {
+		mx = winMargin
+	}
+	if mx > winWidth-winMargin {
+		mx = winWidth - winMargin
+	}
+	if my < winMargin {
+		my = winMargin
+	}
+	if my > winHeight-winMargin {
+		my = winHeight - winMargin
+	}
+
+	darkGray := rl.NewColor(64, 64, 64, 255)                        // RGB(64,64,64), fully opaque
+	rl.DrawLine(mx, winMargin, mx, winHeight-winMargin/2, darkGray) // vertical
+	rl.DrawLine(winMargin/2, my, winWidth-winMargin, my, darkGray)  // horizontal
 }
 
 func UpdateScroll(dt float32) {
