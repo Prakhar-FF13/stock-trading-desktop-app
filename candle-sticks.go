@@ -124,6 +124,8 @@ func DrawCandleSticks(ohlcs []OHLC) {
 
 	rl.EndScissorMode()
 
+	DrawIndicatorsLegend()
+
 	if hoveredIndex != -1 {
 		DrawToolTipAndCrossHair(
 			ohlcs[hoveredIndex],

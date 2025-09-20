@@ -51,7 +51,7 @@ func MapPriceToY(price float64) int32 {
 }
 
 func DrawSMA(sma []float64, firstVisibleCandle, lastVisibleCandle int32) {
-	if len(sma) < smaPeriod {
+	if len(sma) == 0 || len(mockData) < smaPeriod {
 		return
 	}
 
@@ -85,7 +85,7 @@ func DrawSMA(sma []float64, firstVisibleCandle, lastVisibleCandle int32) {
 }
 
 func DrawEMA(ema []float64, firstVisibleCandle, lastVisibleCandle int32) {
-	if len(ema) < emaPeriod {
+	if len(ema) == 0 || len(mockData) < emaPeriod {
 		return
 	}
 
@@ -116,4 +116,20 @@ func DrawEMA(ema []float64, firstVisibleCandle, lastVisibleCandle int32) {
 
 		prevX, prevY = x, y
 	}
+}
+
+func DrawIndicatorsLegend() {
+	legendX := winWidth - winMargin + 20 // outside main chart area
+	legendY := winMargin
+
+	rectSize := int32(10)
+	spacing := int32(20)
+
+	// SMA
+	rl.DrawRectangle(legendX, legendY, rectSize, rectSize, rl.Gray)
+	rl.DrawText("SMA", legendX+rectSize+5, legendY, 12, rl.Black)
+
+	// EMA
+	rl.DrawRectangle(legendX, legendY+spacing, rectSize, rectSize, rl.Purple)
+	rl.DrawText("EMA", legendX+rectSize+5, legendY+spacing, 12, rl.Black)
 }

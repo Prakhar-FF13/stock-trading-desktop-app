@@ -21,25 +21,32 @@ type OHLC struct {
 
 var mockData []OHLC
 
-func init() {
-	mockData = []OHLC{
-		{Open: 100, High: 110, Low: 90, Close: 105, Timestamp: time.Now().Add(-4 * time.Hour)},
-		{Open: 105, High: 115, Low: 95, Close: 100, Timestamp: time.Now().Add(-3 * time.Hour)},
-		{Open: 100, High: 120, Low: 80, Close: 110, Timestamp: time.Now().Add(-2 * time.Hour)},
-		{Open: 110, High: 130, Low: 100, Close: 120, Timestamp: time.Now().Add(-1 * time.Hour)},
-	}
-
-	for i := range mockData {
-		updateSMA()
-		updateEMA(mockData[i])
-	}
-}
-
 func generateMockData() {
 	go func() {
 		rng := rand.New(rand.NewSource(time.Now().UnixNano()))
 
 		for {
+			if len(mockData) == 0 {
+				// Add a random initial candle
+				open := 100.0 + rng.Float64()*10
+				high := open + rng.Float64()*10
+				low := open - rng.Float64()*10
+				if low > high {
+					low, high = high, low
+				}
+				close := low + rng.Float64()*(high-low)
+				mockData = append(mockData, OHLC{
+					Open:      open,
+					High:      high,
+					Low:       low,
+					Close:     close,
+					Timestamp: time.Now(),
+				})
+				updateSMA()
+				updateEMA(mockData[0])
+				continue
+			}
+
 			lastClose := mockData[len(mockData)-1].Close
 
 			// Random price movement range
