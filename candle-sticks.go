@@ -121,6 +121,7 @@ func DrawCandleSticks(ohlcs []OHLC) {
 
 	DrawSMA(smaValues, firstVisibleCandle, lastVisibleCandle)
 	DrawEMA(emaValues, firstVisibleCandle, lastVisibleCandle)
+	DrawBB(firstVisibleCandle, lastVisibleCandle)
 
 	rl.EndScissorMode()
 

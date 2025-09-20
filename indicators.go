@@ -1,12 +1,20 @@
 package main
 
-import rl "github.com/gen2brain/raylib-go/raylib"
+import (
+	"math"
+
+	rl "github.com/gen2brain/raylib-go/raylib"
+)
 
 var (
 	smaValues []float64
 	emaValues []float64
 	smaPeriod = 5
 	emaPeriod = 5
+	bbUpper   []float64
+	bbLower   []float64
+	bbPeriod  = 5   // number of candles
+	bbK       = 2.0 // number of standard deviations
 )
 
 func updateSMA() {
@@ -48,6 +56,30 @@ func MapPriceToY(price float64) int32 {
 		float64(winHeight-winMargin),
 		true, // invert for Y axis (higher price near top)
 	))
+}
+
+func updateBB() {
+	if len(mockData) < bbPeriod {
+		return
+	}
+
+	sum := 0.0
+	for i := len(mockData) - bbPeriod; i < len(mockData); i++ {
+		sum += mockData[i].Close
+	}
+	sma := sum / float64(bbPeriod)
+
+	// Calculate standard deviation
+	variance := 0.0
+	for i := len(mockData) - bbPeriod; i < len(mockData); i++ {
+		diff := mockData[i].Close - sma
+		variance += diff * diff
+	}
+	variance /= float64(bbPeriod)
+	stddev := math.Sqrt(variance)
+
+	bbUpper = append(bbUpper, sma+bbK*stddev)
+	bbLower = append(bbLower, sma-bbK*stddev)
 }
 
 func DrawSMA(sma []float64, firstVisibleCandle, lastVisibleCandle int32) {
@@ -118,6 +150,49 @@ func DrawEMA(ema []float64, firstVisibleCandle, lastVisibleCandle int32) {
 	}
 }
 
+func DrawBB(firstVisibleCandle, lastVisibleCandle int32) {
+	if len(bbUpper) == 0 || len(bbLower) == 0 || len(smaValues) == 0 {
+		return
+	}
+
+	step := GetStep()
+
+	// Determine starting index in BB arrays
+	bbStartOffset := int32(len(mockData)) - int32(len(bbUpper))
+	if bbStartOffset < 0 {
+		bbStartOffset = 0
+	}
+
+	prevUpperX, prevUpperY := float32(0), float32(0)
+	prevLowerX, prevLowerY := float32(0), float32(0)
+	firstPointDrawn := false
+
+	for i := firstVisibleCandle; i <= lastVisibleCandle; i++ {
+		arrIdx := int(i - bbStartOffset)
+		if arrIdx < 0 || arrIdx >= len(bbUpper) {
+			continue
+		}
+
+		x := float32(winMargin) + float32(i)*step - chartScrollOffset
+		upperY := float32(MapPriceToY(bbUpper[arrIdx]))
+		lowerY := float32(MapPriceToY(bbLower[arrIdx]))
+
+		if x < float32(winMargin) || x > float32(winWidth-winMargin) {
+			continue
+		}
+
+		if firstPointDrawn {
+			rl.DrawLineEx(rl.Vector2{X: prevUpperX, Y: prevUpperY}, rl.Vector2{X: x, Y: upperY}, 2, rl.Blue)
+			rl.DrawLineEx(rl.Vector2{X: prevLowerX, Y: prevLowerY}, rl.Vector2{X: x, Y: lowerY}, 2, rl.Blue)
+		} else {
+			firstPointDrawn = true
+		}
+
+		prevUpperX, prevUpperY = x, upperY
+		prevLowerX, prevLowerY = x, lowerY
+	}
+}
+
 func DrawIndicatorsLegend() {
 	legendX := winWidth - winMargin + 20 // outside main chart area
 	legendY := winMargin
@@ -132,4 +207,8 @@ func DrawIndicatorsLegend() {
 	// EMA
 	rl.DrawRectangle(legendX, legendY+spacing, rectSize, rectSize, rl.Purple)
 	rl.DrawText("EMA", legendX+rectSize+5, legendY+spacing, 12, rl.Black)
+
+	// Bollinger bands
+	rl.DrawRectangle(legendX, legendY+2*spacing, rectSize, rectSize, rl.Blue)
+	rl.DrawText("Bollinger Bands", legendX+rectSize+5, legendY+2*spacing, 12, rl.Black)
 }

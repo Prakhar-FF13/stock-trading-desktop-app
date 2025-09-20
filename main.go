@@ -87,6 +87,7 @@ func AddNewCandle(c OHLC) {
 	mockData = append(mockData, c)
 	updateSMA()
 	updateEMA(c)
+	updateBB()
 }
 
 func UpdateScrollAndZoom() {
