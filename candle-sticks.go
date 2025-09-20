@@ -17,6 +17,11 @@ var chartScrollOffset float32
 var targetScrollOffset float32
 var zoomLevel float32 = 1.0 // 1.0 = 100%
 
+var currentVisibleMinLow float64 = -1
+var visibleMinLow float64
+var visibleMaxHigh float64
+var currentVisibleMaxHigh float64 = -1
+
 // candle constants
 var distanceBetweenCandles = float32(10)
 var widthOfEachCandle = float32(30)
@@ -26,6 +31,13 @@ type CandleData struct {
 	Height int32
 	Width  int32
 	Color  rl.Color
+}
+
+func UpdateVisibleRange(dt float32, targetMinLow, targetMaxHigh float64) {
+	speed := float32(12)
+	t := 1 - float32(math.Exp(float64(-speed*dt)))
+	currentVisibleMinLow += (targetMinLow - currentVisibleMinLow) * float64(t)
+	currentVisibleMaxHigh += (targetMaxHigh - currentVisibleMaxHigh) * float64(t)
 }
 
 func GetMinimumAndMaximumInOHLC(ohlcs []OHLC) (minLow, maxHigh float64) {
@@ -53,34 +65,12 @@ func ConvertOHLCToWindowCoordinates(ohlc OHLC, minLow, maxHigh float64) (int32, 
 	return candleLow, candleOpen, candleHigh, candleClose
 }
 
-func TransformDataIntoPositions(ohlcs []OHLC) []CandleData {
-	ohlcMinLow, ohlcMaxHigh = GetMinimumAndMaximumInOHLC(ohlcs)
-	positions := make([]CandleData, len(ohlcs))
-	for i, ohlc := range ohlcs {
-		candleLow, _, candleHigh, _ := ConvertOHLCToWindowCoordinates(ohlc, ohlcMinLow, ohlcMaxHigh)
-		yTop := math.Min(float64(candleLow), float64(candleHigh)) + float64(winMargin)
-		height := math.Abs(float64(candleHigh) - float64(candleLow))
-		positions[i] = CandleData{
-			X:      int32(i),
-			Y:      int32(yTop),
-			Height: int32(height),
-			Width:  GetCandleWidth(),
-			Color:  rl.Fade(rl.Green, 0.6),
-		}
-		if ohlc.Close < ohlc.Open {
-			positions[i].Color = rl.Fade(rl.Red, 0.6)
-		}
-	}
-	return positions
-}
-
 func DrawCandleSticks(ohlcs []OHLC) {
 	numCandles := int32(len(ohlcs))
 	if numCandles == 0 {
 		return
 	}
 
-	candleSticks := TransformDataIntoPositions(ohlcs)
 	candleWidth := GetCandleWidth()
 	step := GetStep()
 
@@ -97,25 +87,40 @@ func DrawCandleSticks(ohlcs []OHLC) {
 	my := rl.GetMouseY()
 
 	var hoveredIndex int32 = -1
+	var candleStick CandleData
 
 	rl.BeginScissorMode(winMargin, winMargin, winWidth-2*winMargin, winHeight-2*winMargin)
 
 	for i := firstVisibleCandle; i <= lastVisibleCandle; i++ {
-		candle := &candleSticks[i] // use pointer to modify original
+		ohlc := ohlcs[i]
+		candleLow, _, candleHigh, _ := ConvertOHLCToWindowCoordinates(ohlc, currentVisibleMinLow, currentVisibleMaxHigh)
+		yTop := candleHigh + winMargin
+		height := candleLow - candleHigh // low is on top as y axis is drawn top to bottom
+		candleWidth := GetCandleWidth()
 		candleXPos := int32(float32(i)*step - chartScrollOffset + float32(winMargin))
-		candle.X = candleXPos
+		color := rl.Fade(rl.Green, 0.6)
+		if ohlc.Close < ohlc.Open {
+			color = rl.Fade(rl.Red, 0.6)
+		}
 
 		if candleXPos+candleWidth < winMargin || candleXPos > winWidth-winMargin {
 			continue
 		}
 
 		// Draw candle
-		rl.DrawRectangle(candle.X, candle.Y, candleWidth, candle.Height, candle.Color)
+		rl.DrawRectangle(candleXPos, int32(yTop), candleWidth, int32(height), color)
 
 		// Hover detection
-		if mx >= candle.X && mx <= candle.X+candleWidth &&
-			my >= candle.Y && my <= candle.Y+candle.Height {
+		if mx >= candleXPos && mx <= candleXPos+candleWidth &&
+			my >= int32(yTop) && my <= int32(yTop)+int32(height) {
 			hoveredIndex = i
+			candleStick = CandleData{
+				X:      candleXPos,
+				Y:      int32(yTop),
+				Width:  candleWidth,
+				Height: int32(height),
+				Color:  color,
+			}
 		}
 	}
 
@@ -129,7 +134,7 @@ func DrawCandleSticks(ohlcs []OHLC) {
 		DrawToolTipAndCrossHair(
 			ohlcs[hoveredIndex],
 			candleWidth,
-			candleSticks[hoveredIndex],
+			candleStick,
 			mx,
 			my,
 			maxVisibleTimestamp.Sub(minVisibleTimestamp),

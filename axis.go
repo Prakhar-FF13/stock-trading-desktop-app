@@ -42,16 +42,16 @@ func formatPriceForYAxis(value float64, rangeSpan float64) string {
 }
 
 func DrawYAxis() {
-	rangeSpan := ohlcMaxHigh - ohlcMinLow
-	yAxisPoints := GenerateAxisPoints(ohlcMinLow, ohlcMaxHigh, numPointsOnYAxis)
+	rangeSpan := currentVisibleMaxHigh - currentVisibleMinLow
+	yAxisPoints := GenerateAxisPoints(currentVisibleMinLow, currentVisibleMaxHigh, numPointsOnYAxis)
 
 	rl.DrawLine(winMargin/2, winMargin, winMargin/2, winHeight-winMargin, rl.Black)
 
 	for _, point := range yAxisPoints {
 		y := int32(MapRange(
 			point,
-			ohlcMinLow,
-			ohlcMaxHigh,
+			currentVisibleMinLow,
+			currentVisibleMaxHigh,
 			0,
 			float64(winHeight-2*winMargin),
 			true,
@@ -110,13 +110,13 @@ func DrawXAxis() {
 }
 
 func DrawHorizontalGridLines() {
-	yAxisPoints := GenerateAxisPoints(ohlcMinLow, ohlcMaxHigh, numPointsOnYAxis)
+	yAxisPoints := GenerateAxisPoints(currentVisibleMinLow, currentVisibleMaxHigh, numPointsOnYAxis)
 
 	for _, point := range yAxisPoints {
 		y := int32(MapRange(
 			point,
-			ohlcMinLow,
-			ohlcMaxHigh,
+			currentVisibleMinLow,
+			currentVisibleMaxHigh,
 			0,
 			float64(winHeight-2*winMargin),
 			true,

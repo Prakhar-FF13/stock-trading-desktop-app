@@ -1,6 +1,7 @@
 package main
 
 import (
+	"math"
 	"math/rand"
 	"time"
 
@@ -90,10 +91,9 @@ func AddNewCandle(c OHLC) {
 	updateBB()
 }
 
-func UpdateScrollAndZoom() {
+func UpdateScrollAndZoom(dt float32) {
 	winHeight = int32(rl.GetScreenHeight())
 	winWidth = int32(rl.GetScreenWidth())
-	dt := rl.GetFrameTime()
 
 	wheel := rl.GetMouseWheelMove()
 	mouseX := rl.GetMouseX()
@@ -115,6 +115,30 @@ func UpdateScrollAndZoom() {
 	UpdateScroll(dt)
 }
 
+func UpdateCandleHeightAndPosition(dt float32) {
+	// Calculate visible range BEFORE updating visible min/max
+	step := GetStep()
+	numCandles := int32(len(mockData))
+	firstVisibleCandle := int32(chartScrollOffset / step)
+	lastVisibleCandle := int32(math.Min(
+		float64(numCandles-1),
+		float64((chartScrollOffset+float32(winWidth-2*winMargin))/step),
+	))
+	if lastVisibleCandle < firstVisibleCandle {
+		lastVisibleCandle = firstVisibleCandle
+	}
+	if firstVisibleCandle < 0 {
+		firstVisibleCandle = 0
+	}
+	if lastVisibleCandle >= numCandles {
+		lastVisibleCandle = numCandles - 1
+	}
+	visibleOHLC := mockData[firstVisibleCandle : lastVisibleCandle+1]
+	visibleMinLow, visibleMaxHigh = GetMinimumAndMaximumInOHLC(visibleOHLC)
+
+	UpdateVisibleRange(dt, visibleMinLow, visibleMaxHigh)
+}
+
 func main() {
 	rl.SetConfigFlags(rl.FlagWindowResizable)
 	rl.InitWindow(winWidth, winHeight, "Trading Chart with Zoom & Smooth Scroll")
@@ -123,7 +147,9 @@ func main() {
 	generateMockData()
 
 	for !rl.WindowShouldClose() {
-		UpdateScrollAndZoom()
+		dt := rl.GetFrameTime()
+		UpdateScrollAndZoom(dt)
+		UpdateCandleHeightAndPosition(dt)
 		HandleIndicatorLegendClicks()
 		rl.BeginDrawing()
 		rl.ClearBackground(rl.White)

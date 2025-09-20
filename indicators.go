@@ -59,8 +59,8 @@ func updateEMA(c OHLC) {
 func MapPriceToY(price float64) int32 {
 	return int32(MapRange(
 		price,
-		ohlcMinLow,
-		ohlcMaxHigh,
+		currentVisibleMinLow,
+		currentVisibleMaxHigh,
 		float64(winMargin),
 		float64(winHeight-winMargin),
 		true, // invert for Y axis (higher price near top)
