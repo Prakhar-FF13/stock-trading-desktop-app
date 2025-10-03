@@ -79,6 +79,8 @@ func DrawCandleSticks(ohlcs []OHLC) {
 		float64(numCandles-1),
 		float64((chartScrollOffset+float32(winWidth-2*winMargin))/step),
 	))
+	firstVisibleCandle = int32(math.Max(0, float64(firstVisibleCandle)))
+	lastVisibleCandle = int32(math.Max(0, float64(lastVisibleCandle)))
 
 	minVisibleTimestamp = ohlcs[firstVisibleCandle].Timestamp
 	maxVisibleTimestamp = ohlcs[lastVisibleCandle].Timestamp
@@ -195,13 +197,12 @@ func UpdateScroll(dt float32) {
 
 func UpdateTargetScroll(relativeMovement float32, numCandles int32) {
 	step := GetStep()
-	maxScroll := float32(numCandles)*step - float32(winWidth-2*winMargin)
-	if maxScroll < 0 {
-		maxScroll = 0
-	}
+	maxScroll := float32(numCandles-1) * step
+	minScroll := -float32(winWidth-2*winMargin) + step
+
 	targetScrollOffset += relativeMovement
-	if targetScrollOffset < 0 {
-		targetScrollOffset = 0
+	if targetScrollOffset < minScroll {
+		targetScrollOffset = minScroll
 	}
 	if targetScrollOffset > maxScroll {
 		targetScrollOffset = maxScroll
@@ -278,16 +279,12 @@ func ZoomAt(mouseX int32, wheel float32, numCandles int32) {
 	// numCandles*newStep is the total horizontal size of all candles in pixels
 	// subtracting the chartArea i.e window width and 2*margin tells how much
 	// can the candles be scrolled.
-	maxScroll := float32(numCandles)*newStep - float32(winWidth-2*winMargin)
+	maxScroll := float32(numCandles-1) * newStep
+	minScroll := -float32(winWidth-2*winMargin) + newStep
 
-	// all candles can be fit inside the chart area.
-	if maxScroll < 0 {
-		maxScroll = 0
-	}
-
-	// clamp the chart scoll offset area.
-	if chartScrollOffset < 0 {
-		chartScrollOffset = 0
+	// clamp the chart scroll offset area.
+	if chartScrollOffset < minScroll {
+		chartScrollOffset = minScroll
 	}
 	if chartScrollOffset > maxScroll {
 		chartScrollOffset = maxScroll

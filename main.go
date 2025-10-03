@@ -12,7 +12,6 @@ import (
 var winWidth int32 = 800
 var winHeight int32 = 600
 var winMargin int32 = 200
-var followNewCandles = true
 
 // ohlc data (mock or from somewhere)
 type OHLC struct {
@@ -64,9 +63,6 @@ func generateMockData() {
 			// Close somewhere between low and high
 			close := low + rng.Float64()*(high-low)
 
-			step := GetStep()
-			wasAtEnd := AtEndOfChart(len(mockData), winWidth)
-
 			AddNewCandle(OHLC{
 				Open:      open,
 				High:      high,
@@ -75,10 +71,6 @@ func generateMockData() {
 				Timestamp: time.Now(),
 			})
 
-			if wasAtEnd {
-				followNewCandles = true
-				UpdateTargetScroll(step, int32(len(mockData)))
-			}
 			time.Sleep(1 * time.Second)
 		}
 	}()
@@ -103,12 +95,6 @@ func UpdateScrollAndZoom(dt float32) {
 		} else {
 			scrollDelta := -wheel * 50
 			UpdateTargetScroll(scrollDelta, int32(len(mockData)))
-			if scrollDelta > 0 {
-				followNewCandles = false
-			}
-			if AtEndOfChart(len(mockData), winWidth) {
-				followNewCandles = true
-			}
 		}
 	}
 
@@ -119,20 +105,18 @@ func UpdateCandleHeightAndPosition(dt float32) {
 	// Calculate visible range BEFORE updating visible min/max
 	step := GetStep()
 	numCandles := int32(len(mockData))
+	if len(mockData) == 0 {
+		return
+	}
 	firstVisibleCandle := int32(chartScrollOffset / step)
 	lastVisibleCandle := int32(math.Min(
 		float64(numCandles-1),
 		float64((chartScrollOffset+float32(winWidth-2*winMargin))/step),
 	))
-	if lastVisibleCandle < firstVisibleCandle {
-		lastVisibleCandle = firstVisibleCandle
+	if lastVisibleCandle < 0 {
+		lastVisibleCandle = 0
 	}
-	if firstVisibleCandle < 0 {
-		firstVisibleCandle = 0
-	}
-	if lastVisibleCandle >= numCandles {
-		lastVisibleCandle = numCandles - 1
-	}
+	firstVisibleCandle = int32(math.Max(0, float64(firstVisibleCandle)))
 	visibleOHLC := mockData[firstVisibleCandle : lastVisibleCandle+1]
 	visibleMinLow, visibleMaxHigh = GetMinimumAndMaximumInOHLC(visibleOHLC)
 
